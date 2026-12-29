@@ -252,6 +252,10 @@ deploy-clinical: check-k8s ## Despliega clinical-service y MySQL en orden
 	@echo "$(GREEN)Despliegue completado!$(NC)"
 
 deploy-genomic: check-k8s ## Despliega genomic-service y MongoDB en orden
+	@kubectl get secret genomic-service-secret --namespace default >/dev/null || { \
+		echo "Crea genomic-service-secret antes de desplegar. Ver genomic-service/README.md."; \
+		exit 1; \
+	}
 	@echo "$(GREEN)Desplegando MongoDB...$(NC)"
 	@if ! kubectl get pvc genomic-mongodb-pvc >/dev/null 2>&1; then \
 		echo "$(YELLOW)Creando PVC de MongoDB...$(NC)"; \
@@ -267,7 +271,6 @@ deploy-genomic: check-k8s ## Despliega genomic-service y MongoDB en orden
 	@kubectl wait --for=condition=ready pod -l $(GENOMIC_MONGODB_LABEL) --timeout=300s || true
 	@echo "$(GREEN)Desplegando Genomic Service...$(NC)"
 	@kubectl apply -f genomic-service/configmap.yaml
-	@kubectl apply -f genomic-service/secret.yaml
 	@kubectl apply -f genomic-service/service.yaml
 	@kubectl apply -f genomic-service/deployment.yaml
 	@echo "$(GREEN)Despliegue completado!$(NC)"
@@ -337,7 +340,6 @@ delete-genomic: ## Elimina todos los recursos de genomic-service
 	@echo "$(YELLOW)Eliminando todos los recursos de genomic-service...$(NC)"
 	@kubectl delete -f genomic-service/deployment.yaml --ignore-not-found=true
 	@kubectl delete -f genomic-service/service.yaml --ignore-not-found=true
-	@kubectl delete -f genomic-service/secret.yaml --ignore-not-found=true
 	@kubectl delete -f genomic-service/configmap.yaml --ignore-not-found=true
 	@kubectl delete -f genomic-service/mongodb-deployment.yaml --ignore-not-found=true
 	@kubectl delete -f genomic-service/mongodb-service.yaml --ignore-not-found=true

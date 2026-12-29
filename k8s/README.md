@@ -48,6 +48,8 @@ cd k8s
 make help
 ```
 
+Antes de desplegar el servicio genomico, crea su Secret de Django siguiendo las [instrucciones del servicio](genomic-service/README.md#1-crear-los-secrets).
+
 ### Desplegar toda la infraestructura
 
 ```bash

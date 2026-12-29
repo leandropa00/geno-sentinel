@@ -13,7 +13,6 @@ resources:
   
   # Genomic Service
   - configmap.yaml
-  - secret.yaml
   - service.yaml
   - deployment.yaml
 

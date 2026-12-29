@@ -7,7 +7,7 @@ Este directorio contiene los manifiestos de Kubernetes para desplegar el servici
 - `deployment.yaml` - Deployment del servicio genómico
 - `service.yaml` - Service para exponer el servicio genómico
 - `configmap.yaml` - ConfigMap con variables de entorno no sensibles
-- `secret.yaml` - Secret con credenciales sensibles (DJANGO_SECRET_KEY)
+- `secret.yaml.example` - Plantilla sin valor para `DJANGO_SECRET_KEY`; no se aplica directamente
 - `mongodb-deployment.yaml` - Deployment de MongoDB
 - `mongodb-service.yaml` - Service para MongoDB
 - `mongodb-configmap.yaml` - ConfigMap para MongoDB
@@ -17,14 +17,18 @@ Este directorio contiene los manifiestos de Kubernetes para desplegar el servici
 
 ## Despliegue
 
-### 1. Crear los secrets (importante para producción)
+### 1. Crear los secrets
 
-**Para el servicio genómico:**
+**Para el servicio genómico (también en local):** usa un archivo fuera del repositorio que contenga únicamente la clave, sin salto de línea final. Exporta `DJANGO_SECRET_KEY_FILE` con la ruta a ese archivo.
+
 ```bash
-kubectl create secret generic genomic-service-secret \
-  --from-literal=DJANGO_SECRET_KEY=tu_secret_key_seguro \
-  --dry-run=client -o yaml | kubectl apply -f -
+test -s "${DJANGO_SECRET_KEY_FILE:?Define la ruta al archivo de la clave}" &&
+  kubectl create secret generic genomic-service-secret --namespace default \
+    --from-file="DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY_FILE" \
+    --dry-run=client -o yaml | kubectl apply -f -
 ```
+
+El Secret no se aplica ni se elimina con los manifiestos de la aplicación. Conserva la misma clave entre despliegues del mismo entorno.
 
 **Para MongoDB:**
 ```bash
@@ -55,7 +59,6 @@ kubectl wait --for=condition=ready pod -l app=genomic-mongodb --timeout=300s
 
 # 3. Servicio genómico
 kubectl apply -f configmap.yaml
-kubectl apply -f secret.yaml
 kubectl apply -f service.yaml
 kubectl apply -f deployment.yaml
 ```
@@ -121,7 +124,7 @@ Las variables de entorno se configuran a través de:
   - `MONGO_URI`: URI de conexión a MongoDB (por defecto: "mongodb://genomic-mongodb:27017")
   - `MONGO_DB_NAME`: Nombre de la base de datos (por defecto: "geno_sentinel_genomics")
   - `CLINICAL_SERVICE_BASE_URL`: URL del servicio clínico (por defecto: "http://clinical-service:3000/clinical")
-- **Secret** (`secret.yaml`): Credenciales y datos sensibles
+- **Secret** (`genomic-service-secret`, creado fuera de los manifiestos): Credenciales y datos sensibles
   - `DJANGO_SECRET_KEY`: Clave secreta de Django
 
 ### Recursos
@@ -149,7 +152,7 @@ O crear un Job permanente en un archivo separado.
 
 ## Notas de seguridad
 
-⚠️ **IMPORTANTE**: Los secrets incluidos contienen credenciales por defecto. En producción:
+**IMPORTANTE**: El manifiesto de MongoDB incluye credenciales locales por defecto. En producción:
 
 1. Cambia todas las contraseñas por valores seguros
 2. Usa un gestor de secretos (Sealed Secrets, External Secrets Operator, Vault)
